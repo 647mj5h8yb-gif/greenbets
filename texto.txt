@@ -1,0 +1,71 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>GreenBets Simples</title>
+<style>
+body{font-family:sans-serif;text-align:center;margin:20px;}
+input{padding:8px;margin:5px;width:80%;}
+button{padding:10px;margin:5px;cursor:pointer;}
+.event{margin:10px;padding:10px;border:1px solid #333;border-radius:8px;}
+#status{margin:10px;font-weight:bold;}
+</style>
+</head>
+<body>
+<h1>GreenBets Simples</h1>
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Senha">
+<br>
+<button onclick="register()">Cadastrar</button>
+<button onclick="login()">Entrar</button>
+<div id="status"></div>
+<h2>Eventos</h2>
+<div id="events"></div>
+
+<script>
+let currentUser=null;
+let users=JSON.parse(localStorage.getItem('users')||'[]');
+let bets=JSON.parse(localStorage.getItem('bets')||'[]');
+
+function save(){localStorage.setItem('users',JSON.stringify(users));localStorage.setItem('bets',JSON.stringify(bets));}
+function register(){
+  let e=document.getElementById('email').value;
+  let p=document.getElementById('password').value;
+  if(users.find(u=>u.email===e)){alert('Usuário já existe');return;}
+  let u={email:e,password:p,credits:1000};
+  users.push(u);currentUser=u;save();showStatus();loadEvents();
+}
+function login(){
+  let e=document.getElementById('email').value;
+  let p=document.getElementById('password').value;
+  let u=users.find(u=>u.email===e && u.password===p);
+  if(!u){alert('Login inválido');return;}
+  currentUser=u;showStatus();loadEvents();
+}
+function showStatus(){document.getElementById('status').innerText=currentUser?`Usuário: ${currentUser.email} | Créditos: ${currentUser.credits}`:'';}
+
+const eventsData=[
+  {id:1,name:'Time A x Time B',markets:['Vitória A','Empate','Vitória B']},
+  {id:2,name:'Time C x Time D',markets:['Vitória C','Empate','Vitória D']}
+];
+
+function loadEvents(){
+  let out=document.getElementById('events');
+  out.innerHTML='';
+  eventsData.forEach(e=>{
+    let html=`<div class="event"><b>${e.name}</b><br>`;
+    e.markets.forEach(m=>{html+=`<button onclick="bet(${e.id},'${m}',10)">${m}</button>`});
+    html+='</div>';out.innerHTML+=html;
+  });
+}
+
+function bet(eventId,choice,stake){
+  if(!currentUser){alert('Faça login primeiro');return;}
+  if(currentUser.credits<stake){alert('Créditos insuficientes');return;}
+  currentUser.credits-=stake;
+  bets.push({user:currentUser.email,eventId,choice,stake});
+  save();showStatus();alert(`Aposta feita: ${choice} (${stake} créditos)`);
+}
+</script>
+</body>
+</html>
